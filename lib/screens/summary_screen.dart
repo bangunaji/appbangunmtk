@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/math_question.dart';
 import '../models/practice_settings.dart';
 import '../models/session_stats.dart';
 import '../theme/app_theme.dart';
@@ -418,7 +419,7 @@ class _AttemptRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '#$number  ${attempt.question.expression} = ${attempt.question.correctAnswer}',
+                  '#$number  ${attempt.question.expression} = ${attempt.question.formattedCorrectAnswer}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -430,7 +431,7 @@ class _AttemptRow extends StatelessWidget {
                       ? 'Waktu habis'
                       : attempt.isCorrect
                           ? 'Dijawab dalam ${(attempt.elapsed.inMilliseconds / 1000).toStringAsFixed(1)} dtk'
-                          : 'Jawaban Anda: ${attempt.userAnswer}',
+                          : 'Jawaban Anda: ${attempt.userAnswer != null ? formatMathNumber(attempt.userAnswer!) : '-'}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: attempt.isCorrect ? colors.mutedText : statusColor,
                   ),

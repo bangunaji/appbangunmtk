@@ -11,7 +11,7 @@ class QuestionAttempt {
   });
 
   final MathQuestion question;
-  final int? userAnswer;
+  final double? userAnswer;
   final bool isCorrect;
   final bool timedOut;
   final Duration elapsed;

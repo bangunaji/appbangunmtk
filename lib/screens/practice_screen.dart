@@ -123,13 +123,26 @@ class _PracticeScreenState extends State<PracticeScreen>
 
   void _onDigit(String digit) {
     if (_isTransitioning) return;
-    if (_input.length >= 10) return;
+    if (_input.length >= 12) return;
 
     setState(() {
       if (_input == '0') {
         _input = digit;
       } else {
         _input += digit;
+      }
+    });
+  }
+
+  void _onDecimal() {
+    if (_isTransitioning) return;
+    if (_input.contains(',') || _input.length >= 11) return;
+
+    setState(() {
+      if (_input.isEmpty) {
+        _input = '0,';
+      } else {
+        _input += ',';
       }
     });
   }
@@ -165,9 +178,10 @@ class _PracticeScreenState extends State<PracticeScreen>
     });
   }
 
-  int? _parseCurrentAnswer() {
-    if (_input.isEmpty) return null;
-    final value = int.tryParse(_input);
+  double? _parseCurrentAnswer() {
+    if (_input.isEmpty || _input.endsWith(',')) return null;
+    final normalized = _input.replaceAll(',', '.');
+    final value = double.tryParse(normalized);
     if (value == null) return null;
     return _isNegative ? -value : value;
   }
@@ -179,7 +193,7 @@ class _PracticeScreenState extends State<PracticeScreen>
 
     _tickTimer?.cancel();
     final elapsed = DateTime.now().difference(_questionStartedAt);
-    final isCorrect = userAnswer == _question.correctAnswer;
+    final isCorrect = _question.isCorrectAnswer(userAnswer);
 
     _stats.record(
       QuestionAttempt(
@@ -285,6 +299,12 @@ class _PracticeScreenState extends State<PracticeScreen>
       _onDigit(digitMap[key]!);
       return KeyEventResult.handled;
     }
+    if (key == LogicalKeyboardKey.comma ||
+        key == LogicalKeyboardKey.period ||
+        key == LogicalKeyboardKey.numpadDecimal) {
+      _onDecimal();
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.backspace) {
       _onBackspace();
       return KeyEventResult.handled;
@@ -368,12 +388,13 @@ class _PracticeScreenState extends State<PracticeScreen>
                     ),
                     NumericKeypad(
                       onDigit: _onDigit,
+                      onDecimal: _onDecimal,
                       onBackspace: _onBackspace,
                       onClear: _onClear,
                       onSubmit: _submitAnswer,
                       onToggleNegative: _onToggleNegative,
                       showNegativeKey: widget.settings.allowNegativeSubtraction,
-                      canSubmit: _input.isNotEmpty,
+                      canSubmit: _input.isNotEmpty && !_input.endsWith(','),
                       enabled: !_isTransitioning,
                     ),
                   ],
@@ -668,9 +689,13 @@ class _PracticeScreenState extends State<PracticeScreen>
 
   Widget _buildFeedbackBanner(ThemeData theme, AppColors colors) {
     if (_feedback == _FeedbackState.none) {
+      final hint = _question.mayHaveDecimal
+          ? 'Jika desimal, gunakan koma (,) maks 2 angka'
+          : 'Ketik jawaban lalu tekan Jawab';
       return Center(
         child: Text(
-          'Ketik jawaban lalu tekan Jawab',
+          hint,
+          textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(color: colors.mutedText),
         ),
       );
@@ -681,9 +706,9 @@ class _PracticeScreenState extends State<PracticeScreen>
     final text = switch (_feedback) {
       _FeedbackState.correct => 'Benar! Hebat!',
       _FeedbackState.wrong =>
-        'Salah • Jawaban: ${_question.correctAnswer}',
+        'Salah • Jawaban: ${_question.formattedCorrectAnswer}',
       _FeedbackState.timeout =>
-        'Waktu habis • Jawaban: ${_question.correctAnswer}',
+        'Waktu habis • Jawaban: ${_question.formattedCorrectAnswer}',
       _FeedbackState.none => '',
     };
 

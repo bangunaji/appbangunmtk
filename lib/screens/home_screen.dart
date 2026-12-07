@@ -486,7 +486,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          if (_settings.operations.contains(MathOperation.percentage)) ...[
+          if (_settings.operations.contains(MathOperation.percentage) ||
+              _settings.operations.contains(MathOperation.division)) ...[
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,7 +500,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Untuk Persenan (%), skala Angka 2 menentukan besar nilai dasar agar hasil selalu bilangan bulat.',
+                    'Pembagian & Persenan menggunakan angka acak penuh; jika desimal, ketik koma (,) maksimal 2 angka di belakang koma.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.mutedText,
                     ),

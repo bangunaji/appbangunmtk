@@ -8,6 +8,7 @@ class NumericKeypad extends StatelessWidget {
   const NumericKeypad({
     super.key,
     required this.onDigit,
+    required this.onDecimal,
     required this.onBackspace,
     required this.onClear,
     required this.onSubmit,
@@ -18,6 +19,7 @@ class NumericKeypad extends StatelessWidget {
   });
 
   final ValueChanged<String> onDigit;
+  final VoidCallback onDecimal;
   final VoidCallback onBackspace;
   final VoidCallback onClear;
   final VoidCallback onSubmit;
@@ -51,25 +53,15 @@ class NumericKeypad extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: showNegativeKey
-                      ? _ActionKey(
-                          label: '±',
-                          tooltip: 'Tanda negatif',
-                          enabled: enabled,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            onToggleNegative?.call();
-                          },
-                        )
-                      : _ActionKey(
-                          label: 'C',
-                          tooltip: 'Hapus semua',
-                          enabled: enabled,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            onClear();
-                          },
-                        ),
+                  child: _ActionKey(
+                    label: ',',
+                    tooltip: 'Koma desimal',
+                    enabled: enabled,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      onDecimal();
+                    },
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -86,7 +78,7 @@ class NumericKeypad extends StatelessWidget {
                 Expanded(
                   child: _ActionKey(
                     icon: Icons.backspace_outlined,
-                    tooltip: 'Hapus satu angka',
+                    tooltip: 'Hapus satu karakter',
                     enabled: enabled,
                     onTap: () {
                       HapticFeedback.selectionClick();
@@ -103,16 +95,49 @@ class NumericKeypad extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: _SubmitKey(
-                enabled: enabled && canSubmit,
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  onSubmit();
-                },
-              ),
+            Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  child: _ActionKey(
+                    label: 'C',
+                    tooltip: 'Hapus semua',
+                    enabled: enabled,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onClear();
+                    },
+                  ),
+                ),
+                if (showNegativeKey) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 64,
+                    child: _ActionKey(
+                      label: '±',
+                      tooltip: 'Tanda negatif',
+                      enabled: enabled,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onToggleNegative?.call();
+                      },
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child: _SubmitKey(
+                      enabled: enabled && canSubmit,
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        onSubmit();
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

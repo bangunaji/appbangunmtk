@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hitung_cepat/main.dart';
+import 'package:hitung_cepat/models/math_question.dart';
 import 'package:hitung_cepat/models/practice_settings.dart';
 import 'package:hitung_cepat/models/session_stats.dart';
 import 'package:hitung_cepat/screens/practice_screen.dart';
@@ -74,19 +75,18 @@ void main() {
             expect(q.correctAnswer, q.left * q.right);
           case MathOperation.division:
             expect(q.right, greaterThanOrEqualTo(2));
-            expect(q.left % q.right, 0);
-            expect(q.correctAnswer, q.left ~/ q.right);
+            expect(q.correctAnswer, ((q.left / q.right) * 100).round() / 100.0);
           case MathOperation.percentage:
-            expect((q.left * q.right) % 100, 0);
-            expect(q.correctAnswer, (q.left * q.right) ~/ 100);
+            expect(q.correctAnswer, (q.left * q.right) / 100.0);
             expect(q.expression, '${q.left}% dari ${q.right}');
         }
       }
       expect(seenOps, containsAll(MathOperation.values));
     });
 
-    test('generates exact whole-number division across every scale', () {
+    test('generates truly random division including decimals across every scale', () {
       final generator = QuestionGenerator(random: Random(12));
+      var sawDecimal = false;
       for (final scale in DigitScale.values) {
         final settings = PracticeSettings(
           operations: const {MathOperation.division},
@@ -97,14 +97,18 @@ void main() {
           final q = generator.next(settings);
           expect(q.left, inInclusiveRange(scale.minValue, scale.maxValue));
           expect(q.right, inInclusiveRange(scale.minValue, scale.maxValue));
-          expect(q.left % q.right, 0);
-          expect(q.correctAnswer, q.left ~/ q.right);
+          expect(q.correctAnswer, ((q.left / q.right) * 100).round() / 100.0);
+          if (q.left % q.right != 0) {
+            sawDecimal = true;
+          }
         }
       }
+      expect(sawDecimal, isTrue);
     });
 
-    test('generates exact whole-number percentage across every scale', () {
+    test('generates truly random percentage including decimals across every scale', () {
       final generator = QuestionGenerator(random: Random(34));
+      var sawDecimal = false;
       for (final scale in DigitScale.values) {
         final settings = PracticeSettings(
           operations: const {MathOperation.percentage},
@@ -114,10 +118,32 @@ void main() {
         for (var i = 0; i < 30; i++) {
           final q = generator.next(settings);
           expect(q.right, inInclusiveRange(scale.minValue, scale.maxValue));
-          expect((q.left * q.right) % 100, 0);
-          expect(q.correctAnswer, (q.left * q.right) ~/ 100);
+          expect(q.correctAnswer, (q.left * q.right) / 100.0);
+          if ((q.left * q.right) % 100 != 0) {
+            sawDecimal = true;
+          }
         }
       }
+      expect(sawDecimal, isTrue);
+    });
+
+    test('formats decimal numbers cleanly with comma separator', () {
+      expect(formatMathNumber(12.0), '12');
+      expect(formatMathNumber(3.5), '3,5');
+      expect(formatMathNumber(3.33), '3,33');
+      expect(formatMathNumber(0.25), '0,25');
+      expect(formatMathNumber(-4.5), '−4,5');
+
+      const q = MathQuestion(
+        left: 10,
+        right: 3,
+        operation: MathOperation.division,
+        leftScale: DigitScale.puluhan,
+        rightScale: DigitScale.satuan,
+      );
+      expect(q.formattedCorrectAnswer, '3,33');
+      expect(q.isCorrectAnswer(3.33), isTrue);
+      expect(q.isCorrectAnswer(3.3), isFalse);
     });
 
     test('clamps timerMinutes between 1 and 10', () {
@@ -224,17 +250,23 @@ void main() {
       expect(find.text('Soal #1'), findsOneWidget);
       expect(find.text('02:00'), findsOneWidget);
 
-      // Type a wrong or right digit via NumericKeypad and submit
+      // Type decimal answer using comma key on NumericKeypad and submit
       final key9 = find.descendant(
         of: find.byType(NumericKeypad),
         matching: find.text('9'),
       );
+      final keyComma = find.descendant(
+        of: find.byType(NumericKeypad),
+        matching: find.text(','),
+      );
+      expect(keyComma, findsOneWidget);
       await tester.tap(key9);
+      await tester.pump();
+      await tester.tap(keyComma);
       await tester.pump();
       await tester.tap(key9);
       await tester.pump();
-      await tester.tap(key9);
-      await tester.pump();
+      expect(find.text('9,9'), findsOneWidget);
       await tester.tap(find.text('Jawab'));
       await tester.pump(const Duration(milliseconds: 100));
 
