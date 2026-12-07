@@ -4,7 +4,9 @@ import 'dart:math';
 enum MathOperation {
   addition,
   subtraction,
-  multiplication;
+  multiplication,
+  division,
+  percentage;
 
   String get symbol {
     switch (this) {
@@ -14,6 +16,10 @@ enum MathOperation {
         return '−';
       case MathOperation.multiplication:
         return '×';
+      case MathOperation.division:
+        return '÷';
+      case MathOperation.percentage:
+        return '%';
     }
   }
 
@@ -25,6 +31,10 @@ enum MathOperation {
         return 'Pengurangan';
       case MathOperation.multiplication:
         return 'Perkalian';
+      case MathOperation.division:
+        return 'Pembagian';
+      case MathOperation.percentage:
+        return 'Persenan';
     }
   }
 }

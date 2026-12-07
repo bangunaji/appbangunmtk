@@ -5,7 +5,10 @@ import '../models/math_question.dart';
 import '../models/practice_settings.dart';
 import '../services/question_generator.dart';
 import '../theme/app_theme.dart';
+import '../widgets/multiplication_memory_panel.dart';
 import 'practice_screen.dart';
+
+enum _HomeSection { practice, multiplicationMemory }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -22,6 +25,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  _HomeSection _activeSection = _HomeSection.practice;
   PracticeSettings _settings = const PracticeSettings();
   final QuestionGenerator _previewGenerator = QuestionGenerator();
   late MathQuestion _previewQuestion;
@@ -123,17 +127,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildHeader(theme, colors),
-                        const SizedBox(height: 22),
-                        _buildOperationSection(theme, colors),
+                        const SizedBox(height: 16),
+                        _buildSectionSwitcher(theme, colors),
                         const SizedBox(height: 18),
-                        _buildScaleSection(theme, colors),
-                        const SizedBox(height: 18),
-                        _buildTimerSection(theme, colors),
+                        if (_activeSection == _HomeSection.practice) ...[
+                          _buildOperationSection(theme, colors),
+                          const SizedBox(height: 18),
+                          _buildScaleSection(theme, colors),
+                          const SizedBox(height: 18),
+                          _buildTimerSection(theme, colors),
+                        ] else
+                          const MultiplicationMemoryPanel(),
                       ],
                     ),
                   ),
                 ),
-                _buildBottomStartBar(theme, colors),
+                if (_activeSection == _HomeSection.practice)
+                  _buildBottomStartBar(theme, colors),
               ],
             ),
           ),
@@ -259,6 +269,46 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildSectionSwitcher(ThemeData theme, AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _TopSectionTab(
+              icon: Icons.bolt_rounded,
+              label: 'Latihan Soal',
+              selected: _activeSection == _HomeSection.practice,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _activeSection = _HomeSection.practice);
+              },
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _TopSectionTab(
+              icon: Icons.menu_book_rounded,
+              label: 'Hafalan 1–10',
+              selected: _activeSection == _HomeSection.multiplicationMemory,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(
+                  () => _activeSection = _HomeSection.multiplicationMemory,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOperationSection(ThemeData theme, AppColors colors) {
     return _buildSectionCard(
       theme: theme,
@@ -266,22 +316,26 @@ class _HomeScreenState extends State<HomeScreen> {
       icon: Icons.calculate_rounded,
       title: 'Jenis Operasi',
       subtitle: 'Pilih satu latihan atau ketuk beberapa untuk soal campuran',
-      child: Row(
-        children: MathOperation.values.map((op) {
-          final isSelected = _settings.operations.contains(op);
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                right: op == MathOperation.values.last ? 0 : 10,
-              ),
-              child: _OperationTile(
-                operation: op,
-                selected: isSelected,
-                onTap: () => _toggleOperation(op),
-              ),
-            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const spacing = 10.0;
+          final tileWidth = (constraints.maxWidth - (spacing * 2)) / 3;
+          return Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: MathOperation.values.map((op) {
+              final isSelected = _settings.operations.contains(op);
+              return SizedBox(
+                width: tileWidth,
+                child: _OperationTile(
+                  operation: op,
+                  selected: isSelected,
+                  onTap: () => _toggleOperation(op),
+                ),
+              );
+            }).toList(),
           );
-        }).toList(),
+        },
       ),
     );
   }
@@ -432,7 +486,35 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          if (_settings.firstScale != _settings.secondScale) ...[
+          if (_settings.operations.contains(MathOperation.percentage)) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: colors.mutedText,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Untuk Persenan (%), skala Angka 2 menentukan besar nilai dasar agar hasil selalu bilangan bulat.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.mutedText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_settings.firstScale != _settings.secondScale &&
+              _settings.operations.any(
+                (o) =>
+                    o == MathOperation.addition ||
+                    o == MathOperation.subtraction ||
+                    o == MathOperation.multiplication,
+              )) ...[
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
@@ -839,6 +921,61 @@ class _MiniScalePill extends StatelessWidget {
                 : theme.colorScheme.onSurface,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopSectionTab extends StatelessWidget {
+  const _TopSectionTab({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 170),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected ? theme.colorScheme.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? Colors.white : colors.mutedText,
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: selected ? Colors.white : theme.colorScheme.onSurface,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
       ),
     );

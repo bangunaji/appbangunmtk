@@ -47,20 +47,22 @@ void main() {
       }
     });
 
-    test('supports multiplication and mixed operations', () {
+    test('supports all operations including division and percentage in mixed mode', () {
       final generator = QuestionGenerator(random: Random(99));
       const settings = PracticeSettings(
         operations: {
           MathOperation.addition,
           MathOperation.subtraction,
           MathOperation.multiplication,
+          MathOperation.division,
+          MathOperation.percentage,
         },
         firstScale: null,
         secondScale: null,
       );
 
       final seenOps = <MathOperation>{};
-      for (var i = 0; i < 60; i++) {
+      for (var i = 0; i < 120; i++) {
         final q = generator.next(settings);
         seenOps.add(q.operation);
         switch (q.operation) {
@@ -70,9 +72,52 @@ void main() {
             expect(q.correctAnswer, q.left - q.right);
           case MathOperation.multiplication:
             expect(q.correctAnswer, q.left * q.right);
+          case MathOperation.division:
+            expect(q.right, greaterThanOrEqualTo(2));
+            expect(q.left % q.right, 0);
+            expect(q.correctAnswer, q.left ~/ q.right);
+          case MathOperation.percentage:
+            expect((q.left * q.right) % 100, 0);
+            expect(q.correctAnswer, (q.left * q.right) ~/ 100);
+            expect(q.expression, '${q.left}% dari ${q.right}');
         }
       }
       expect(seenOps, containsAll(MathOperation.values));
+    });
+
+    test('generates exact whole-number division across every scale', () {
+      final generator = QuestionGenerator(random: Random(12));
+      for (final scale in DigitScale.values) {
+        final settings = PracticeSettings(
+          operations: const {MathOperation.division},
+          firstScale: scale,
+          secondScale: scale,
+        );
+        for (var i = 0; i < 30; i++) {
+          final q = generator.next(settings);
+          expect(q.left, inInclusiveRange(scale.minValue, scale.maxValue));
+          expect(q.right, inInclusiveRange(scale.minValue, scale.maxValue));
+          expect(q.left % q.right, 0);
+          expect(q.correctAnswer, q.left ~/ q.right);
+        }
+      }
+    });
+
+    test('generates exact whole-number percentage across every scale', () {
+      final generator = QuestionGenerator(random: Random(34));
+      for (final scale in DigitScale.values) {
+        final settings = PracticeSettings(
+          operations: const {MathOperation.percentage},
+          firstScale: scale,
+          secondScale: scale,
+        );
+        for (var i = 0; i < 30; i++) {
+          final q = generator.next(settings);
+          expect(q.right, inInclusiveRange(scale.minValue, scale.maxValue));
+          expect((q.left * q.right) % 100, 0);
+          expect(q.correctAnswer, (q.left * q.right) ~/ 100);
+        }
+      }
     });
 
     test('clamps timerMinutes between 1 and 10', () {
@@ -132,6 +177,34 @@ void main() {
       expect(find.text('Penjumlahan'), findsOneWidget);
       expect(find.text('Pengurangan'), findsOneWidget);
       expect(find.text('Perkalian'), findsOneWidget);
+      expect(find.text('Pembagian'), findsOneWidget);
+      expect(find.text('Persenan'), findsOneWidget);
+      expect(find.text('Mulai Latihan'), findsOneWidget);
+
+      // Verify dedicated 1-10 multiplication memorization panel (read-only)
+      await tester.tap(find.text('Hafalan 1–10'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hafalan Perkalian 1 – 10'), findsOneWidget);
+      expect(find.text('Mulai Latihan'), findsNothing);
+
+      await tester.ensureVisible(find.text('× 7'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('× 7'));
+      await tester.pumpAndSettle();
+      expect(find.text('Perkalian 7'), findsOneWidget);
+      expect(find.text('70'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Tabel Matriks 10×10'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tabel Matriks 10×10'));
+      await tester.pumpAndSettle();
+      expect(find.text('100'), findsOneWidget);
+
+      // Switch back to Latihan Soal
+      await tester.ensureVisible(find.text('Latihan Soal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Latihan Soal'));
+      await tester.pumpAndSettle();
       expect(find.text('Mulai Latihan'), findsOneWidget);
 
       // Select Satuan preset and 2m timer

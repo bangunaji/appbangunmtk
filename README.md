@@ -3,7 +3,8 @@
 Aplikasi mobile Flutter untuk melatih kecepatan dan ketajaman berhitung otak.
 
 ## Fitur
-- **Operasi Matematika**: Penjumlahan (`+`), Pengurangan (`−`), dan Perkalian (`×`), bisa dipilih satu atau dicampur.
+- **Operasi Matematika**: Penjumlahan (`+`), Pengurangan (`−`), Perkalian (`×`), Pembagian (`÷`), dan Persenan (`%`), bisa dipilih satu atau dicampur.
+- **Panel Hafalan Perkalian 1–10**: Panel khusus untuk membaca & mengingat perkalian `1 × 1` hingga `10 × 10` (tampilan per angka, semua tabel, maupun matriks `10×10`).
 - **Tingkat Angka Fleksibel**: Satuan (`1–9`), Puluhan (`10–99`), Ratusan (`100–999`), Ribuan (`1.000–9.999`), atau kombinasi campur bebas antara Angka 1 dan Angka 2.
 - **Timer per Soal**: Dapat diatur dari `1` hingga `10` menit per soal.
 - **Sesi Tanpa Henti**: Soal acak terus berjalan hingga pengguna menekan tombol **Stop** atau keluar aplikasi.

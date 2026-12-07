@@ -24,12 +24,24 @@ class MathQuestion {
         return left - right;
       case MathOperation.multiplication:
         return left * right;
+      case MathOperation.division:
+        return left ~/ right;
+      case MathOperation.percentage:
+        return (left * right) ~/ 100;
     }
   }
 
-  String get expression => '$left ${operation.symbol} $right';
+  String get expression {
+    if (operation == MathOperation.percentage) {
+      return '$left% dari $right';
+    }
+    return '$left ${operation.symbol} $right';
+  }
 
   String get scaleTag {
+    if (operation == MathOperation.percentage) {
+      return '${operation.label} • ${rightScale.label}';
+    }
     if (leftScale == rightScale) {
       return '${leftScale.label} • ${operation.label}';
     }
